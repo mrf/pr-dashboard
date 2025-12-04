@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PR Dashboard</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: #0d1117;
+      color: #c9d1d9;
+      line-height: 1.5;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 16px 20px;
+      border-bottom: 1px solid #30363d;
+      flex-shrink: 0;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 600;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .refresh-btn {
+      background: #238636;
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .refresh-btn:hover {
+      background: #2ea043;
+    }
+
+    .refresh-btn:disabled {
+      background: #21262d;
+      cursor: not-allowed;
+    }
+
+    .status-bar {
+      font-size: 12px;
+      color: #8b949e;
+    }
+
+    .filter-bar {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .filter-input {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      padding: 6px 12px;
+      color: #c9d1d9;
+      font-size: 13px;
+      width: 250px;
+    }
+
+    .filter-input:focus {
+      outline: none;
+      border-color: #58a6ff;
+    }
+
+    .filter-input::placeholder {
+      color: #6e7681;
+    }
+
+    .filter-tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-tag {
+      background: #30363d;
+      border: none;
+      color: #c9d1d9;
+      padding: 4px 10px;
+      border-radius: 16px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .filter-tag:hover {
+      background: #484f58;
+    }
+
+    .filter-tag.active {
+      background: #238636;
+    }
+
+    .filter-tag .remove {
+      margin-left: 6px;
+      opacity: 0.7;
+    }
+
+    .filter-tag .remove:hover {
+      opacity: 1;
+    }
+
+    .add-filter-btn {
+      background: transparent;
+      border: 1px dashed #30363d;
+      color: #8b949e;
+      padding: 4px 10px;
+      border-radius: 16px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .add-filter-btn:hover {
+      border-color: #58a6ff;
+      color: #58a6ff;
+    }
+
+    .columns-container {
+      flex: 1;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 20px;
+    }
+
+    .columns {
+      display: flex;
+      gap: 16px;
+      height: 100%;
+      min-width: min-content;
+    }
+
+    .repo-column {
+      width: 380px;
+      flex-shrink: 0;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      max-height: 100%;
+    }
+
+    .repo-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid #30363d;
+      font-weight: 600;
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .repo-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .repo-count {
+      background: #30363d;
+      color: #8b949e;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: normal;
+    }
+
+    .repo-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 0;
+    }
+
+    .pr-section {
+      margin-bottom: 8px;
+    }
+
+    .pr-section-header {
+      padding: 8px 16px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #8b949e;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .pr-item {
+      padding: 10px 16px;
+      border-bottom: 1px solid #21262d;
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+
+    .pr-item:hover {
+      background: #1c2128;
+    }
+
+    .pr-item:last-child {
+      border-bottom: none;
+    }
+
+    .pr-item.filtered-out {
+      display: none;
+    }
+
+    .pr-title-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .pr-icon {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .pr-icon.open { color: #3fb950; }
+    .pr-icon.merged { color: #a371f7; }
+    .pr-icon.closed { color: #f85149; }
+
+    .pr-title {
+      font-size: 13px;
+      font-weight: 500;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .pr-title a {
+      color: #c9d1d9;
+      text-decoration: none;
+    }
+
+    .pr-title a:hover {
+      color: #58a6ff;
+    }
+
+    .pr-meta {
+      font-size: 11px;
+      color: #8b949e;
+      margin-top: 4px;
+      margin-left: 22px;
+    }
+
+    .pr-branch {
+      font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace;
+      font-size: 11px;
+      color: #58a6ff;
+      background: #388bfd1a;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-left: 22px;
+      margin-top: 4px;
+      display: inline-block;
+      max-width: calc(100% - 22px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .pr-badges {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+      margin-left: 22px;
+    }
+
+    .badge {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 10px;
+      font-weight: 500;
+    }
+
+    .badge-approved { background: #238636; color: #fff; }
+    .badge-changes { background: #da3633; color: #fff; }
+    .badge-review { background: #9e6a03; color: #fff; }
+    .badge-yours { background: #1f6feb; color: #fff; }
+
+    .empty-state {
+      padding: 24px 16px;
+      text-align: center;
+      color: #6e7681;
+      font-size: 13px;
+    }
+
+    .error-state {
+      padding: 12px 16px;
+      background: #3d1f20;
+      color: #f85149;
+      font-size: 12px;
+      margin: 8px;
+      border-radius: 6px;
+    }
+
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: #8b949e;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid #30363d;
+      border-top-color: #58a6ff;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-right: 8px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .no-results {
+      padding: 16px;
+      text-align: center;
+      color: #6e7681;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <h1>PR Dashboard</h1>
+      <div class="header-actions">
+        <span class="status-bar" id="statusBar">Loading...</span>
+        <button class="refresh-btn" id="refreshBtn" onclick="fetchStatus()">Refresh</button>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <input type="text" class="filter-input" id="filterInput" placeholder="Filter by keyword..." />
+      <div class="filter-tags" id="filterTags"></div>
+      <button class="add-filter-btn" id="addFilterBtn">+ Save filter</button>
+    </div>
+  </header>
+
+  <div class="columns-container">
+    <div class="columns" id="columns">
+      <div class="loading">
+        <span class="spinner"></span>
+        Loading PR status...
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const columnsEl = document.getElementById('columns');
+    const statusBar = document.getElementById('statusBar');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const filterInput = document.getElementById('filterInput');
+    const filterTags = document.getElementById('filterTags');
+    const addFilterBtn = document.getElementById('addFilterBtn');
+
+    let currentData = null;
+    let savedFilters = JSON.parse(localStorage.getItem('pr-dashboard-filters') || '[]');
+    let activeFilter = localStorage.getItem('pr-dashboard-active-filter') || '';
+
+    function saveFilters() {
+      localStorage.setItem('pr-dashboard-filters', JSON.stringify(savedFilters));
+      localStorage.setItem('pr-dashboard-active-filter', activeFilter);
+    }
+
+    function renderFilterTags() {
+      filterTags.innerHTML = savedFilters.map(f => `
+        <button class="filter-tag ${activeFilter === f ? 'active' : ''}" data-filter="${f}">
+          ${f}
+          <span class="remove" data-remove="${f}">&times;</span>
+        </button>
+      `).join('');
+
+      filterTags.querySelectorAll('.filter-tag').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          if (e.target.classList.contains('remove')) {
+            const filterToRemove = e.target.dataset.remove;
+            savedFilters = savedFilters.filter(f => f !== filterToRemove);
+            if (activeFilter === filterToRemove) {
+              activeFilter = '';
+              filterInput.value = '';
+            }
+            saveFilters();
+            renderFilterTags();
+            applyFilter();
+          } else {
+            const filter = btn.dataset.filter;
+            if (activeFilter === filter) {
+              activeFilter = '';
+              filterInput.value = '';
+            } else {
+              activeFilter = filter;
+              filterInput.value = filter;
+            }
+            saveFilters();
+            renderFilterTags();
+            applyFilter();
+          }
+        });
+      });
+    }
+
+    addFilterBtn.addEventListener('click', () => {
+      const val = filterInput.value.trim();
+      if (val && !savedFilters.includes(val)) {
+        savedFilters.push(val);
+        activeFilter = val;
+        saveFilters();
+        renderFilterTags();
+      }
+    });
+
+    filterInput.addEventListener('input', () => {
+      activeFilter = filterInput.value;
+      applyFilter();
+    });
+
+    function applyFilter() {
+      const query = filterInput.value.toLowerCase().trim();
+      document.querySelectorAll('.pr-item').forEach(item => {
+        if (!query) {
+          item.classList.remove('filtered-out');
+          return;
+        }
+        const text = item.dataset.searchText || '';
+        if (text.includes(query)) {
+          item.classList.remove('filtered-out');
+        } else {
+          item.classList.add('filtered-out');
+        }
+      });
+
+      // Update counts and show/hide empty states
+      document.querySelectorAll('.repo-column').forEach(col => {
+        const sections = col.querySelectorAll('.pr-section');
+        let totalVisible = 0;
+        sections.forEach(section => {
+          const visible = section.querySelectorAll('.pr-item:not(.filtered-out)').length;
+          totalVisible += visible;
+        });
+        const countEl = col.querySelector('.repo-count');
+        if (countEl) {
+          countEl.textContent = totalVisible;
+        }
+      });
+    }
+
+    function formatDate(dateStr) {
+      const date = new Date(dateStr);
+      const now = new Date();
+      const diffMs = now - date;
+      const diffMins = Math.floor(diffMs / 60000);
+      const diffHours = Math.floor(diffMs / 3600000);
+      const diffDays = Math.floor(diffMs / 86400000);
+
+      if (diffMins < 1) return 'just now';
+      if (diffMins < 60) return `${diffMins}m ago`;
+      if (diffHours < 24) return `${diffHours}h ago`;
+      if (diffDays < 7) return `${diffDays}d ago`;
+      return date.toLocaleDateString();
+    }
+
+    function getPrIcon(state) {
+      if (state === 'MERGED') {
+        return `<svg class="pr-icon merged" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M5.45 5.154A4.25 4.25 0 0 0 9.25 7.5h1.378a2.251 2.251 0 1 1 0 1.5H9.25A5.734 5.734 0 0 1 5 7.123v3.505a2.25 2.25 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.95-.218ZM4.25 13.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm8.5-4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5ZM5 3.25a.75.75 0 1 0 0 .005V3.25Z"/>
+        </svg>`;
+      }
+      if (state === 'CLOSED') {
+        return `<svg class="pr-icon closed" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M3.25 1A2.25 2.25 0 0 1 4 5.372v5.256a2.251 2.251 0 1 1-1.5 0V5.372A2.251 2.251 0 0 1 3.25 1Zm9.5 5.5a.75.75 0 0 1 .75.75v3.378a2.251 2.251 0 1 1-1.5 0V7.25a.75.75 0 0 1 .75-.75Zm-2.03-5.28a.75.75 0 0 1 1.06 0l2.03 2.03 2.03-2.03a.75.75 0 0 1 1.06 1.06l-2.03 2.03 2.03 2.03a.75.75 0 0 1-1.06 1.06l-2.03-2.03-2.03 2.03a.75.75 0 0 1-1.06-1.06l2.03-2.03-2.03-2.03a.75.75 0 0 1 0-1.06ZM3.25 12.5a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Zm9.5 0a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5ZM3.25 2.5a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Z"/>
+        </svg>`;
+      }
+      return `<svg class="pr-icon open" viewBox="0 0 16 16" fill="currentColor">
+        <path d="M1.5 3.25a2.25 2.25 0 1 1 3 2.122v5.256a2.251 2.251 0 1 1-1.5 0V5.372A2.25 2.25 0 0 1 1.5 3.25Zm5.677-.177L9.573.677A.25.25 0 0 1 10 .854V2.5h1A2.5 2.5 0 0 1 13.5 5v5.628a2.251 2.251 0 1 1-1.5 0V5a1 1 0 0 0-1-1h-1v1.646a.25.25 0 0 1-.427.177L7.177 3.427a.25.25 0 0 1 0-.354ZM3.75 2.5a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Zm0 9.5a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Zm8.25.75a.75.75 0 1 0 1.5 0 .75.75 0 0 0-1.5 0Z"/>
+      </svg>`;
+    }
+
+    function getReviewBadge(decision) {
+      if (decision === 'APPROVED') {
+        return '<span class="badge badge-approved">Approved</span>';
+      }
+      if (decision === 'CHANGES_REQUESTED') {
+        return '<span class="badge badge-changes">Changes</span>';
+      }
+      if (decision === 'REVIEW_REQUIRED') {
+        return '<span class="badge badge-review">Needs review</span>';
+      }
+      return '';
+    }
+
+    function renderPrItem(pr, isYours = false) {
+      const author = pr.author?.login || 'unknown';
+      const branch = pr.headRefName || '';
+      const searchText = [
+        pr.title,
+        author,
+        branch,
+        `#${pr.number}`
+      ].join(' ').toLowerCase();
+
+      return `
+        <div class="pr-item" data-search-text="${searchText}">
+          <div class="pr-title-row">
+            ${getPrIcon(pr.state)}
+            <div class="pr-title">
+              <a href="${pr.url}" target="_blank">${pr.title}</a>
+            </div>
+          </div>
+          ${branch ? `<div class="pr-branch" title="${branch}">${branch}</div>` : ''}
+          <div class="pr-meta">
+            #${pr.number} &middot; ${formatDate(pr.updatedAt)} &middot; ${author}
+          </div>
+          <div class="pr-badges">
+            ${isYours ? '<span class="badge badge-yours">Yours</span>' : ''}
+            ${getReviewBadge(pr.reviewDecision)}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRepoColumn(repo, currentUser) {
+      const needsReview = repo.needsReview || [];
+      const createdByYou = repo.createdByYou || [];
+
+      // Split needsReview into direct (you personally) vs team
+      const directReview = [];
+      const teamReview = [];
+
+      for (const pr of needsReview) {
+        const requests = pr.reviewRequests || [];
+        const isDirectlyTagged = requests.some(
+          r => r.__typename === 'User' && r.login === currentUser
+        );
+        if (isDirectlyTagged) {
+          directReview.push(pr);
+        } else {
+          teamReview.push(pr);
+        }
+      }
+
+      const totalCount = directReview.length + teamReview.length + createdByYou.length;
+      const shortName = repo.name.split('/').pop();
+
+      let contentHtml = '';
+
+      if (repo.error) {
+        contentHtml = `<div class="error-state">${repo.error}</div>`;
+      } else if (totalCount === 0) {
+        contentHtml = '<div class="empty-state">No open PRs</div>';
+      } else {
+        if (directReview.length > 0) {
+          contentHtml += `
+            <div class="pr-section">
+              <div class="pr-section-header">Assigned to You (${directReview.length})</div>
+              ${directReview.map(pr => renderPrItem(pr, false)).join('')}
+            </div>
+          `;
+        }
+        if (teamReview.length > 0) {
+          contentHtml += `
+            <div class="pr-section">
+              <div class="pr-section-header">Assigned via Team (${teamReview.length})</div>
+              ${teamReview.map(pr => renderPrItem(pr, false)).join('')}
+            </div>
+          `;
+        }
+        if (createdByYou.length > 0) {
+          contentHtml += `
+            <div class="pr-section">
+              <div class="pr-section-header">Your PRs (${createdByYou.length})</div>
+              ${createdByYou.map(pr => renderPrItem(pr, true)).join('')}
+            </div>
+          `;
+        }
+      }
+
+      return `
+        <div class="repo-column">
+          <div class="repo-header">
+            <span class="repo-name" title="${repo.name}">${shortName}</span>
+            <span class="repo-count">${totalCount}</span>
+          </div>
+          <div class="repo-content">
+            ${contentHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDashboard(data) {
+      currentData = data;
+      const currentUser = data.currentUser;
+      columnsEl.innerHTML = data.repos.map(repo => renderRepoColumn(repo, currentUser)).join('');
+      applyFilter();
+    }
+
+    async function fetchStatus() {
+      refreshBtn.disabled = true;
+      statusBar.textContent = 'Fetching...';
+
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+
+        if (data.error) {
+          columnsEl.innerHTML = `<div class="error-state">${data.error}</div>`;
+          statusBar.textContent = 'Error';
+          return;
+        }
+
+        renderDashboard(data);
+        statusBar.textContent = `Updated ${new Date(data.fetchedAt).toLocaleTimeString()}`;
+      } catch (err) {
+        columnsEl.innerHTML = `<div class="error-state">Failed to fetch: ${err.message}</div>`;
+        statusBar.textContent = 'Error';
+      } finally {
+        refreshBtn.disabled = false;
+      }
+    }
+
+    // Initialize
+    filterInput.value = activeFilter;
+    renderFilterTags();
+    fetchStatus();
+  </script>
+</body>
+</html>

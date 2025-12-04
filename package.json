@@ -1,0 +1,32 @@
+{
+  "name": "pr-dashboard",
+  "version": "1.0.0",
+  "description": "Local web dashboard that aggregates PR status across multiple GitHub repos using gh CLI",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mrf/pr-dashboard.git"
+  },
+  "keywords": [
+    "github",
+    "pull-request",
+    "dashboard",
+    "gh-cli",
+    "code-review"
+  ],
+  "author": "Mark Ferree",
+  "bugs": {
+    "url": "https://github.com/mrf/pr-dashboard/issues"
+  },
+  "homepage": "https://github.com/mrf/pr-dashboard#readme",
+  "dependencies": {
+    "js-yaml": "^4.1.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT"
+}
