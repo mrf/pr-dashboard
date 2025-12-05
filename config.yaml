@@ -1,6 +1,4 @@
 # config.yaml
 # List of GitHub repos to track PRs for
 repos:
-  - HaydenAI-Org/hayden-cloud
-  - HaydenAI-Org/SafeSenseTerraform
-  - HaydenAI-Org/hayden-go-sdk
+  - yourOrg/yourRepo
